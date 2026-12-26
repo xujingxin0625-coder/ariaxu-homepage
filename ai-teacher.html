@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>AI助教</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<style>
+  :root{
+    --bg:#f4f6f5; --panel:#ffffff; --ink:#1c2b28; --muted:#64736e; --line:#dde5e1;
+    --accent:#0e6b5c; --accent-ink:#ffffff; --accent-soft:#e6f2ef;
+    --warn-bg:#fdf3e3; --warn-line:#ecd9ae; --warn-ink:#7a5a12;
+    --danger:#b3372e; --radius:14px;
+    --shadow:0 1px 2px rgba(20,40,35,.05),0 8px 24px -18px rgba(20,40,35,.25);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#101614; --panel:#18201d; --ink:#e8efec; --muted:#9db0a8; --line:#2a3631;
+      --accent:#2ea88d; --accent-ink:#08130f; --accent-soft:#1d2f2a;
+      --warn-bg:#2c2413; --warn-line:#57471d; --warn-ink:#e8cf8f;
+      --danger:#e07a6f; --shadow:none;
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+    font-size:15px;line-height:1.65;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input,textarea,select{font:inherit;color:inherit}
+  button{min-height:40px;cursor:pointer}
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 16px 56px}
+
+  header.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:6px 2px 16px}
+  header.top h1{margin:0;font-size:26px;letter-spacing:.02em;font-family:"Songti SC","STSong","SimSun",serif;font-weight:700}
+  header.top .sub{color:var(--muted);font-size:14px}
+  .mode-pill{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-size:13px;
+    background:var(--accent-soft);color:var(--accent);border:1px solid var(--line);
+    padding:5px 12px;border-radius:999px;font-weight:600}
+  .mode-pill .dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+
+  .notice{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-ink);
+    border-radius:var(--radius);padding:11px 16px;font-size:14px;margin-bottom:18px}
+  .notice strong{font-weight:700}
+
+  .layout{display:grid;grid-template-columns:340px 1fr;gap:18px;align-items:start}
+  @media (max-width:860px){.layout{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:18px}
+  .panel + .panel{margin-top:18px}
+  .panel h2{margin:0 0 4px;font-size:16px}
+  .panel .hint{margin:0 0 14px;color:var(--muted);font-size:13px;line-height:1.55}
+  label.field{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:12px 0 5px}
+  label.field:first-of-type{margin-top:0}
+  input[type=text],input[type=password],textarea{
+    width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;
+    padding:10px 12px;outline:none}
+  input[type=text]:focus,input[type=password]:focus,textarea:focus{border-color:var(--accent)}
+  textarea{resize:vertical}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    border:1px solid var(--line);background:var(--panel);border-radius:10px;
+    padding:9px 16px;font-weight:600;font-size:14px}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn.primary:hover{filter:brightness(1.07);color:var(--accent-ink)}
+  .btn:disabled{opacity:.55;cursor:wait}
+  .btn.small{min-height:36px;padding:5px 12px;font-size:13px}
+  .btn.danger:hover{border-color:var(--danger);color:var(--danger)}
+  .btn.block{width:100%}
+
+  .drop{border:1.5px dashed var(--line);border-radius:12px;padding:20px 14px;text-align:center;
+    color:var(--muted);font-size:14px;transition:border-color .15s,background .15s}
+  .drop.over{border-color:var(--accent);background:var(--accent-soft)}
+  .drop b{color:var(--ink)}
+  .drop .formats{font-size:12.5px;margin-top:4px}
+  .drop .btn{margin-top:12px}
+  .stats{display:flex;gap:18px;margin:14px 2px 4px;font-size:13.5px;color:var(--muted)}
+  .stats b{color:var(--ink);font-size:17px;font-variant-numeric:tabular-nums}
+  ul.docs{list-style:none;margin:10px 0 0;padding:0}
+  ul.docs li{display:flex;align-items:center;gap:10px;padding:9px 2px;border-top:1px solid var(--line)}
+  ul.docs .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+  ul.docs .meta{color:var(--muted);font-size:12.5px;white-space:nowrap}
+  .del{flex:none;width:36px;height:36px;border:none;background:none;border-radius:8px;color:var(--muted);font-size:17px;line-height:1}
+  .del:hover{color:var(--danger);background:var(--bg)}
+  .empty{color:var(--muted);font-size:14px;padding:12px 2px 2px}
+  .status{font-size:13px;margin-top:10px;min-height:1.4em}
+  .status.err{color:var(--danger)}
+  .status.ok{color:var(--accent)}
+  details.paste{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+  details.paste summary{cursor:pointer;font-size:14px;font-weight:600;min-height:36px;display:flex;align-items:center}
+  details.paste textarea{min-height:110px;margin-top:8px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .row .btn{flex:1}
+
+  .templates{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  @media (max-width:560px){.templates{grid-template-columns:repeat(2,1fr)}}
+  .tpl{text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:64px}
+  .tpl .t{font-weight:700;font-size:15px;display:block}
+  .tpl .d{color:var(--muted);font-size:12.5px;display:block;margin-top:2px;line-height:1.45}
+  .tpl[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+  .tpl[aria-pressed=true] .t{color:var(--accent)}
+  #input{min-height:118px;margin-top:14px;font-size:15.5px}
+  .work-actions{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+  #generate{padding:11px 30px;font-size:15.5px;border-radius:11px}
+  .work-actions .note{color:var(--muted);font-size:13px}
+  .example-link{background:none;border:none;color:var(--accent);font-size:13.5px;font-weight:600;padding:8px 4px;min-height:36px}
+
+  #resultPanel{display:none}
+  #resultPanel.show{display:block}
+  .result-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+  .result-head h2{margin:0}
+  .result-head .spacer{flex:1}
+  .fallback{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-ink);
+    border-radius:10px;padding:9px 13px;font-size:13.5px;margin:8px 0 4px;display:none}
+  .fallback.show{display:block}
+  #result{margin-top:8px;overflow-wrap:break-word}
+  #result h3{font-size:16.5px;margin:18px 0 6px}
+  #result h4{font-size:15px;margin:14px 0 4px}
+  #result p{margin:7px 0}
+  #result ul,#result ol{margin:7px 0;padding-left:22px}
+  #result li{margin:3px 0}
+  #result blockquote{margin:10px 0;padding:10px 14px;background:var(--bg);
+    border:1px solid var(--line);border-radius:10px;color:var(--ink)}
+  #result .src{color:var(--muted);font-size:13px}
+  #result code{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:.92em}
+  .spin{display:inline-block;width:15px;height:15px;border:2px solid currentColor;border-top-color:transparent;
+    border-radius:50%;animation:rot .7s linear infinite;vertical-align:-2px}
+  @keyframes rot{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.spin{animation:none}}
+  footer{color:var(--muted);font-size:12.5px;text-align:center;margin-top:28px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1 id="orgTitle">AI助教</h1>
+    <span class="sub" id="orgSub">按机构自己的资料备课、出题、答疑</span>
+    <span class="mode-pill"><span class="dot"></span><span id="modeLabel">资料检索版</span></span>
+  </header>
+
+  <div class="notice"><strong>请注意：</strong>不要上传学生个人信息（姓名、电话、成绩名单等）。AI 生成内容为初稿，须经老师复核后再使用。</div>
+
+  <div class="layout">
+    <div>
+      <section class="panel" aria-label="机构设置">
+        <h2>机构设置</h2>
+        <p class="hint">交付时改成机构自己的名称即可，设置保存在本机浏览器。</p>
+        <label class="field" for="orgName">机构名称</label>
+        <input type="text" id="orgName" placeholder="如：青禾英语工作室" autocomplete="off">
+        <label class="field" for="orgSubject">学科 / 学段</label>
+        <input type="text" id="orgSubject" placeholder="如：初中英语" autocomplete="off">
+      </section>
+
+      <section class="panel" aria-label="教学资料">
+        <h2>教学资料</h2>
+        <p class="hint">讲义、题库、课程说明导进来，回答只依据这些资料。文件在本机浏览器内解析，不上传服务器；保存在本机，刷新不丢失。</p>
+        <div class="drop" id="drop">
+          <b>把文件拖到这里</b>，或
+          <div class="formats">支持 PDF、Word（.docx）、TXT、Markdown、CSV，可多选</div>
+          <button class="btn" id="pickBtn" type="button">选择文件</button>
+          <input type="file" id="fileInput" multiple accept=".pdf,.docx,.txt,.md,.markdown,.csv" hidden>
+        </div>
+        <div class="row">
+          <button class="btn" id="sampleBtn" type="button">载入示例讲义试用</button>
+        </div>
+        <div class="stats">
+          <span>资料 <b id="docCount">0</b> 份</span>
+          <span>知识片段 <b id="chunkCount">0</b> 个</span>
+        </div>
+        <ul class="docs" id="docList"></ul>
+        <p class="empty" id="docEmpty">还没有资料。先载入示例讲义，或上传机构自己的讲义。</p>
+        <div class="status" id="docStatus" role="status"></div>
+        <details class="paste">
+          <summary>没有文件？直接粘贴文字</summary>
+          <label class="field" for="pasteTitle">资料名称</label>
+          <input type="text" id="pasteTitle" placeholder="如：初二英语 Unit 3 讲义">
+          <label class="field" for="pasteText">资料内容</label>
+          <textarea id="pasteText" placeholder="把讲义或题库文字粘贴到这里"></textarea>
+          <div class="row"><button class="btn" id="pasteBtn" type="button">加入资料库</button></div>
+        </details>
+        <div class="row" id="clearRow" style="display:none">
+          <button class="btn small danger" id="clearBtn" type="button">清空全部资料</button>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="DeepSeek 设置">
+        <h2>AI 成稿（可选）</h2>
+        <p class="hint">不填 Key 时为资料检索版，直接摘录相关原文。填入机构自己的 DeepSeek API Key 后，生成时会把检索到的相关片段发送至 DeepSeek，由 AI 依据资料写成稿。Key 只保存在本机浏览器。</p>
+        <label class="field" for="apiKey">DeepSeek API Key</label>
+        <input type="password" id="apiKey" placeholder="sk-…" autocomplete="off">
+        <div class="row">
+          <button class="btn small" id="saveKeyBtn" type="button">保存 Key</button>
+          <button class="btn small danger" id="clearKeyBtn" type="button">清除</button>
+        </div>
+        <div class="status" id="keyStatus" role="status"></div>
+      </section>
+    </div>
+
+    <div>
+      <section class="panel" aria-label="工作区">
+        <h2>要做什么？</h2>
+        <p class="hint">选一个用途，写清需求，生成后复制或下载即可用。</p>
+        <div class="templates" id="templates"></div>
+        <label class="field" for="input" id="inputLabel">输入</label>
+        <textarea id="input"></textarea>
+        <div class="work-actions">
+          <button class="btn primary" id="generate" type="button">生成</button>
+          <button class="example-link" id="exampleBtn" type="button">填入示例问题</button>
+          <span class="note" id="genNote"></span>
+        </div>
+      </section>
+
+      <section class="panel" id="resultPanel" aria-label="生成结果">
+        <div class="result-head">
+          <h2>结果</h2>
+          <span class="src" id="resultMeta" style="color:var(--muted);font-size:13px"></span>
+          <span class="spacer"></span>
+          <button class="btn small" id="copyBtn" type="button">复制</button>
+          <button class="btn small" id="downloadBtn" type="button">下载 Markdown</button>
+        </div>
+        <div class="fallback" id="fallback"></div>
+        <div id="result"></div>
+      </section>
+    </div>
+  </div>
+
+  <footer>资料与 Key 只保存在本机浏览器；换电脑或清浏览器数据后需重新导入。<br>AI 内容为初稿，须老师复核。</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var LS = { settings:"aiAssistant.settings", docs:"aiAssistant.docs", key:"aiAssistant.apiKey" };
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+
+/* ---------- state ---------- */
+var settings = { org:"", subject:"" };
+var docs = [];           // {id,name,text}
+var apiKey = "";
+try{ settings = Object.assign(settings, JSON.parse(localStorage.getItem(LS.settings)||"{}")); }catch(e){}
+try{ docs = JSON.parse(localStorage.getItem(LS.docs)||"[]"); if(!Array.isArray(docs)) docs=[]; }catch(e){ docs=[]; }
+try{ apiKey = localStorage.getItem(LS.key)||""; }catch(e){}
+
+function saveSettings(){ try{ localStorage.setItem(LS.settings, JSON.stringify(settings)); }catch(e){} }
+function saveDocs(){
+  try{ localStorage.setItem(LS.docs, JSON.stringify(docs)); return true; }
+  catch(e){ setDocStatus("资料过大，本机浏览器存不下：本次打开期间可用，刷新后会丢失。建议拆分文件或删掉不用的资料。","err"); return false; }
+}
+
+/* ---------- chunking & retrieval ---------- */
+function chunkText(text){
+  var clean = String(text||"").replace(/\r\n?/g,"\n").replace(/[ \t]+/g," ").trim();
+  if(!clean) return [];
+  // Split into sections at markdown headings so a section stays one topic.
+  var sections=[], curSec={head:"",body:[]};
+  clean.split("\n").forEach(function(line){
+    if(/^#{1,6}\s/.test(line.trim())){
+      if(curSec.head||curSec.body.join("").trim()) sections.push(curSec);
+      curSec={head:line.trim().replace(/^#{1,6}\s+/,""),body:[]};
+    } else curSec.body.push(line);
+  });
+  if(curSec.head||curSec.body.join("").trim()) sections.push(curSec);
+  var chunks=[];
+  sections.forEach(function(sec){
+    var paras=sec.body.join("\n").split(/\n{2,}/).map(function(p){return p.trim();}).filter(Boolean);
+    var cur="";
+    function push(){
+      if(cur.trim()) chunks.push((sec.head?sec.head+"\n":"")+cur.trim());
+      cur="";
+    }
+    paras.forEach(function(p){
+      if(p.length>900){
+        push();
+        for(var i=0;i<p.length;i+=700) chunks.push((sec.head?sec.head+"\n":"")+p.slice(i,i+820).trim());
+        return;
+      }
+      if((cur+"\n\n"+p).length>700){ push(); cur=p; }
+      else cur = cur ? cur+"\n\n"+p : p;
+    });
+    push();
+  });
+  return chunks.filter(function(c){ return c.length>10; });
+}
+function allChunks(){
+  var out=[];
+  docs.forEach(function(d){ chunkText(d.text).forEach(function(c){ out.push({doc:d.name,text:c}); }); });
+  return out;
+}
+function tokenize(q){
+  q = String(q||"").toLowerCase();
+  var tokens=[];
+  (q.match(/[a-z][a-z0-9']{1,}/g)||[]).forEach(function(w){ tokens.push({t:w,w:3}); });
+  // English phrases (have been to / have gone to) are strong signals.
+  (q.match(/[a-z][a-z0-9']*(?:\s+[a-z][a-z0-9']*)+/g)||[]).forEach(function(run){
+    var words=run.split(/\s+/);
+    for(var n=2;n<=3;n++)
+      for(var i=0;i+n<=words.length;i++)
+        tokens.push({t:words.slice(i,i+n).join(" "),w:n===3?10:6});
+  });
+  (q.match(/[0-9]+/g)||[]).forEach(function(w){ tokens.push({t:w,w:1}); });
+  (q.match(/[\u4e00-\u9fff]+/g)||[]).forEach(function(run){
+    if(run.length===1){ tokens.push({t:run,w:1}); return; }
+    for(var i=0;i<run.length-1;i++) tokens.push({t:run.slice(i,i+2),w:2});
+  });
+  var seen={}, uniq=[];
+  tokens.forEach(function(x){ if(!seen[x.t]){ seen[x.t]=1; uniq.push(x); } });
+  return uniq;
+}
+function retrieve(query, topN){
+  var tokens = tokenize(query);
+  if(!tokens.length) return [];
+  var scored = allChunks().map(function(c){
+    var lower = c.text.toLowerCase(), score=0;
+    tokens.forEach(function(x){
+      var idx=0, hits=0;
+      while(true){ idx = lower.indexOf(x.t, idx); if(idx<0) break; hits++; idx += x.t.length; if(hits>=3) break; }
+      score += hits * x.w;
+    });
+    return {doc:c.doc, text:c.text, score:score};
+  }).filter(function(c){ return c.score>0; });
+  scored.sort(function(a,b){ return b.score-a.score; });
+  return scored.slice(0, topN||5);
+}
+
+/* ---------- templates ---------- */
+var TEMPLATES = [
+  { id:"qa", label:"知识问答", desc:"按讲义答疑，标出处",
+    inputLabel:"学生或老师的问题",
+    placeholder:"如：have been to 和 have gone to 有什么区别？",
+    example:"have been to 和 have gone to 有什么区别？请举例说明。",
+    instruction:"回答这个问题。先给结论，再用资料中的讲解和例句说明；资料里没有的不要补充，明确说资料中未涉及。" },
+  { id:"lesson", label:"生成教案", desc:"一节课的教学设计初稿",
+    inputLabel:"课题与课时要求",
+    placeholder:"如：初二英语现在完成时，45 分钟一节课，含导入、讲解、练习、作业",
+    example:"初二英语现在完成时（have been to / have gone to、since 与 for），45 分钟一节课，含导入、讲解、课堂练习和课后作业。",
+    instruction:"写一份教案初稿，包含：教学目标、教学重点与难点、教学过程（导入—讲解—练习—小结，标注大致时长）、课后作业。讲解内容与例句只能取自资料。" },
+  { id:"quiz", label:"生成习题", desc:"出题并附答案解析",
+    inputLabel:"出题要求（知识点、题型、数量、难度）",
+    placeholder:"如：围绕现在完成时出 5 道选择题，附答案和解析",
+    example:"围绕现在完成时出 5 道选择题，难度中等，附答案和解析。",
+    instruction:"按要求出题，每题附答案与简要解析。考点与用法依据资料，不要超出资料范围出题；资料不足以支撑的题型要说明。" },
+  { id:"comment", label:"作业点评", desc:"粘贴作业内容生成评语",
+    inputLabel:"学生作业内容（不要带姓名等个人信息）",
+    placeholder:"把学生的作文或答题内容粘贴到这里，并说明想点评什么",
+    example:"学生句子：I have went to Beijing last year. He has been to Shanghai yesterday. 请指出错误并给出修改建议。",
+    instruction:"点评这份作业：先肯定做得好的地方，再逐条指出问题（引用原句），给出修改示例和一句鼓励的话。判断依据以资料中的规则为准。" },
+  { id:"mistake", label:"错题讲解", desc:"讲清错因与正确思路",
+    inputLabel:"错题与学生的错误答案",
+    placeholder:"如：题目… 学生选了 B… 请讲解为什么错",
+    example:"题目：— Where is Tom? — He ___ to the library. A. has been B. has gone。学生选了 A，请讲解为什么错、应该选什么。",
+    instruction:"讲解这道错题：先说正确答案，再分析错误选项为什么错、学生可能的误解，最后用资料中的规则总结一条防错提醒。" },
+  { id:"enroll", label:"招生问答", desc:"按课程资料回复家长咨询",
+    inputLabel:"家长的问题",
+    placeholder:"如：初二英语班一周几次课？适合什么基础的孩子？",
+    example:"初二英语现在完成时这部分是怎么教的？孩子基础弱跟得上吗？",
+    instruction:"以机构老师的口吻回复家长咨询，语气亲切、具体。课程安排、价格、师资等信息只能用资料里写明的；资料里没有的不要承诺，改为建议家长与老师进一步沟通。" }
+];
+var currentTpl = TEMPLATES[0];
+
+var tplBox = $("templates");
+TEMPLATES.forEach(function(t){
+  var b=document.createElement("button");
+  b.type="button"; b.className="tpl"; b.setAttribute("aria-pressed", t===currentTpl?"true":"false");
+  b.innerHTML='<span class="t">'+esc(t.label)+'</span><span class="d">'+esc(t.desc)+'</span>';
+  b.addEventListener("click",function(){
+    currentTpl=t;
+    Array.prototype.forEach.call(tplBox.children,function(el){ el.setAttribute("aria-pressed","false"); });
+    b.setAttribute("aria-pressed","true");
+    $("inputLabel").textContent=t.inputLabel;
+    $("input").placeholder=t.placeholder;
+    $("input").focus();
+  });
+  tplBox.appendChild(b);
+});
+$("inputLabel").textContent=currentTpl.inputLabel;
+$("input").placeholder=currentTpl.placeholder;
+$("exampleBtn").addEventListener("click",function(){ $("input").value=currentTpl.example; $("input").focus(); });
+
+/* ---------- settings / header ---------- */
+function renderHeader(){
+  var org = settings.org.trim();
+  $("orgTitle").textContent = org ? org+" · AI助教" : "AI助教";
+  document.title = org ? org+" AI助教" : "AI助教";
+  $("orgSub").textContent = settings.subject.trim()
+    ? settings.subject.trim()+" · 按机构自己的资料备课、出题、答疑"
+    : "按机构自己的资料备课、出题、答疑";
+}
+$("orgName").value=settings.org; $("orgSubject").value=settings.subject;
+$("orgName").addEventListener("input",function(){ settings.org=this.value; saveSettings(); renderHeader(); });
+$("orgSubject").addEventListener("input",function(){ settings.subject=this.value; saveSettings(); renderHeader(); });
+renderHeader();
+
+/* ---------- docs UI ---------- */
+function setDocStatus(msg,kind){
+  var el=$("docStatus"); el.textContent=msg||""; el.className="status"+(kind?" "+kind:"");
+}
+function renderDocs(){
+  var chunks=allChunks();
+  $("docCount").textContent=docs.length;
+  $("chunkCount").textContent=chunks.length;
+  $("docEmpty").style.display=docs.length?"none":"block";
+  $("clearRow").style.display=docs.length?"flex":"none";
+  var list=$("docList"); list.innerHTML="";
+  docs.forEach(function(d){
+    var li=document.createElement("li");
+    var n=chunkText(d.text).length;
+    li.innerHTML='<span class="name" title="'+esc(d.name)+'">'+esc(d.name)+'</span>'+
+      '<span class="meta">'+n+' 片段 · '+Math.max(1,Math.round(d.text.length/100)/10)+'k 字</span>';
+    var del=document.createElement("button");
+    del.type="button"; del.className="del"; del.textContent="×";
+    del.setAttribute("aria-label","删除资料 "+d.name);
+    del.addEventListener("click",function(){
+      docs=docs.filter(function(x){return x.id!==d.id;});
+      saveDocs(); renderDocs(); setDocStatus("已删除《"+d.name+"》。","ok");
+    });
+    li.appendChild(del); list.appendChild(li);
+  });
+}
+function addDoc(name,text){
+  text=String(text||"").trim();
+  if(text.length<20) throw new Error("没读到文字内容（可能是扫描版 PDF），请换一份或粘贴文字。");
+  var existing=docs.filter(function(d){return d.name===name;})[0];
+  if(existing){ existing.text=text; }
+  else docs.push({id:uid(),name:name,text:text});
+  saveDocs(); renderDocs();
+  return existing ? "已更新" : "已加入";
+}
+
+/* ---------- file parsing ---------- */
+if(window.pdfjsLib){
+  pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+}
+function parseFile(file){
+  var ext=(file.name.split(".").pop()||"").toLowerCase();
+  if(ext==="txt"||ext==="md"||ext==="markdown"||ext==="csv"){
+    return file.text();
+  }
+  if(ext==="pdf"){
+    if(!window.pdfjsLib) return Promise.reject(new Error("PDF 解析组件没加载出来，请检查网络后刷新。"));
+    return file.arrayBuffer().then(function(buf){
+      return pdfjsLib.getDocument({data:buf}).promise;
+    }).then(function(pdf){
+      var pages=[];
+      var chain=Promise.resolve();
+      for(var i=1;i<=pdf.numPages;i++){
+        (function(pageNo){
+          chain=chain.then(function(){ return pdf.getPage(pageNo); })
+            .then(function(page){ return page.getTextContent(); })
+            .then(function(tc){
+              var line="", out=[];
+              tc.items.forEach(function(it){
+                line+=it.str;
+                if(it.hasEOL){ out.push(line); line=""; } else line+=" ";
+              });
+              if(line.trim()) out.push(line);
+              pages.push(out.join("\n"));
+            });
+        })(i);
+      }
+      return chain.then(function(){ return pages.join("\n\n"); });
+    });
+  }
+  if(ext==="docx"){
+    if(!window.mammoth) return Promise.reject(new Error("Word 解析组件没加载出来，请检查网络后刷新。"));
+    return file.arrayBuffer().then(function(buf){
+      return mammoth.extractRawText({arrayBuffer:buf});
+    }).then(function(r){ return r.value; });
+  }
+  if(ext==="doc") return Promise.reject(new Error("旧版 .doc 不支持，请在 Word 里另存为 .docx 再上传。"));
+  return Promise.reject(new Error("不支持这个格式，请用 PDF、.docx、TXT、Markdown 或 CSV。"));
+}
+function handleFiles(fileList){
+  var files=Array.prototype.slice.call(fileList||[]);
+  if(!files.length) return;
+  setDocStatus("正在解析 "+files.length+" 个文件…","");
+  var done=[], failed=[];
+  var chain=Promise.resolve();
+  files.forEach(function(f){
+    chain=chain.then(function(){ return parseFile(f); })
+      .then(function(text){ done.push(addDoc(f.name.replace(/\.[^.]+$/,""),text)+"《"+f.name+"》"); })
+      .catch(function(e){ failed.push("《"+f.name+"》"+(e&&e.message?e.message:"解析失败")); });
+  });
+  chain.then(function(){
+    var msg=done.join("；");
+    if(failed.length) msg+=(msg?"。":"")+"失败："+failed.join("；");
+    setDocStatus(msg, failed.length?"err":"ok");
+  });
+}
+$("pickBtn").addEventListener("click",function(){ $("fileInput").click(); });
+$("fileInput").addEventListener("change",function(){ handleFiles(this.files); this.value=""; });
+var drop=$("drop");
+["dragenter","dragover"].forEach(function(ev){ drop.addEventListener(ev,function(e){ e.preventDefault(); drop.classList.add("over"); }); });
+["dragleave","drop"].forEach(function(ev){ drop.addEventListener(ev,function(e){ e.preventDefault(); drop.classList.remove("over"); }); });
+drop.addEventListener("drop",function(e){ handleFiles(e.dataTransfer.files); });
+
+$("pasteBtn").addEventListener("click",function(){
+  var title=$("pasteTitle").value.trim()||"粘贴的资料";
+  try{
+    var r=addDoc(title,$("pasteText").value);
+    setDocStatus(r+"《"+title+"》。","ok");
+    $("pasteTitle").value=""; $("pasteText").value="";
+  }catch(e){ setDocStatus(e.message,"err"); }
+});
+
+var clearArmed=false, clearTimer=null;
+$("clearBtn").addEventListener("click",function(){
+  if(!clearArmed){
+    clearArmed=true; this.textContent="再点一次确认清空";
+    var btn=this;
+    clearTimer=setTimeout(function(){ clearArmed=false; btn.textContent="清空全部资料"; },3500);
+    return;
+  }
+  clearTimeout(clearTimer); clearArmed=false; this.textContent="清空全部资料";
+  docs=[]; saveDocs(); renderDocs(); setDocStatus("资料已清空。","ok");
+});
+
+/* ---------- sample lecture ---------- */
+var SAMPLE_NAME="示例讲义 · 初二英语现在完成时";
+var SAMPLE_TEXT=[
+"# 初二英语讲义：现在完成时",
+"",
+"## 一、现在完成时的构成与基本用法",
+"现在完成时由 have / has + 动词的过去分词构成。主语是第三人称单数时用 has，其余用 have。否定式在 have / has 后加 not，疑问式把 have / has 提到主语前。",
+"现在完成时表示过去发生的动作对现在造成的影响或结果，或者从过去持续到现在的状态。它不能与表示过去具体时间的状语连用，如 yesterday、last year、two days ago、in 2020。",
+"例句：I have finished my homework.（我已经写完作业了——现在可以休息了。）She has lost her key.（她把钥匙弄丢了——现在进不了门。）",
+"",
+"## 二、have been to 与 have gone to 的区别",
+"have been to 表示「去过某地（已经回来）」，强调经历。例句：I have been to Beijing twice.（我去过北京两次——现在不在北京。）Have you ever been to Shanghai?（你去过上海吗？）",
+"have gone to 表示「去了某地（还没回来）」，人现在不在说话现场。例句：— Where is Tom? — He has gone to the library.（汤姆去图书馆了——他现在不在这里。）",
+"判断方法：看人现在在不在场。人不在、用 gone；谈经历、人已回来、用 been。注意 have gone to 不能用于第一人称当面陈述自己不在场，如不能说 I have gone to Beijing。",
+"",
+"## 三、since 与 for 的区别",
+"since 后接时间点，表示「自从……以来」：since 2020、since last week、since I was a child。例句：I have lived here since 2020.（我自 2020 年起住在这里。）",
+"for 后接时间段，表示「持续了多久」：for two years、for a long time、for three days。例句：I have lived here for two years.（我在这里住了两年了。）",
+"口诀：since 加点，for 加段。持续性动词（live、work、study、know 等）才能与 since / for 搭配表示持续；瞬间动词（buy、borrow、die、leave）不能直接与 for 搭配，要改成持续状态，如 have had、have been dead。",
+"",
+"## 四、常见易错点",
+"易错点一：过去分词写错。go 的过去分词是 gone（或 been），不是 went；write—wrote—written，see—saw—seen，buy—bought—bought。例句错误：I have went to Beijing. 正确：I have been to Beijing.",
+"易错点二：现在完成时与 yesterday、last night 等过去时间状语连用。错误：He has been to Shanghai yesterday. 正确：He went to Shanghai yesterday. 或 He has been to Shanghai.",
+"易错点三：been 与 gone 混用。问「你去过……吗」用 have been to；说某人「去了还没回」用 has gone to。",
+"易错点四：since / for 混用。since 后面是时间点，for 后面是时间段，不能说 since two years，也不能说 for 2020。",
+"易错点五：主语第三人称单数忘记用 has。错误：She have finished. 正确：She has finished.",
+"",
+"## 五、课堂练习参考",
+"选择题示例：— Where is your father? — He ___ to the supermarket. A. has been B. has gone C. goes。答案 B：人不在场，用 has gone to。",
+"填空示例：I have known him ___ 2019.（since）We have studied English ___ three years.（for）",
+"改错示例：I have bought this bike for two years. 应改为 I have had this bike for two years.，因为 buy 是瞬间动词。"
+].join("\n");
+$("sampleBtn").addEventListener("click",function(){
+  try{
+    var r=addDoc(SAMPLE_NAME,SAMPLE_TEXT);
+    setDocStatus(r+"示例讲义，现在就可以在右侧提问试用了。","ok");
+    if(!$("input").value) $("input").value=currentTpl.example;
+  }catch(e){ setDocStatus(e.message,"err"); }
+});
+
+/* ---------- API key ---------- */
+function renderMode(){
+  $("modeLabel").textContent = apiKey ? "AI 成稿版（DeepSeek）" : "资料检索版";
+  $("genNote").textContent = apiKey
+    ? "将依据检索到的资料生成成稿"
+    : "未填 Key：将摘录资料原文（在左侧可填 Key 开启 AI 成稿）";
+}
+$("apiKey").value=apiKey;
+$("saveKeyBtn").addEventListener("click",function(){
+  apiKey=$("apiKey").value.trim();
+  try{ localStorage.setItem(LS.key,apiKey); }catch(e){}
+  renderMode();
+  $("keyStatus").textContent=apiKey?"已保存，生成时将使用 AI 成稿。":"已清空，回到资料检索版。";
+  $("keyStatus").className="status ok";
+});
+$("clearKeyBtn").addEventListener("click",function(){
+  apiKey=""; $("apiKey").value="";
+  try{ localStorage.removeItem(LS.key); }catch(e){}
+  renderMode();
+  $("keyStatus").textContent="Key 已清除，回到资料检索版。";
+  $("keyStatus").className="status ok";
+});
+renderMode();
+renderDocs();
+
+/* ---------- result rendering (tiny safe markdown) ---------- */
+function inlineMd(s){
+  return esc(s)
+    .replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>")
+    .replace(/`([^`]+)`/g,"<code>$1</code>");
+}
+function mdToHtml(md){
+  var lines=String(md).split("\n"), html="", inUl=false, inOl=false, inQuote=false;
+  function closeLists(){
+    if(inUl){ html+="</ul>"; inUl=false; }
+    if(inOl){ html+="</ol>"; inOl=false; }
+    if(inQuote){ html+="</blockquote>"; inQuote=false; }
+  }
+  lines.forEach(function(raw){
+    var line=raw.replace(/\s+$/,"");
+    var m;
+    if(!line.trim()){ closeLists(); return; }
+    if(m=line.match(/^#{1,3}\s+(.*)/)){ closeLists(); html+="<h3>"+inlineMd(m[1])+"</h3>"; return; }
+    if(m=line.match(/^#{4,6}\s+(.*)/)){ closeLists(); html+="<h4>"+inlineMd(m[1])+"</h4>"; return; }
+    if(m=line.match(/^>\s?(.*)/)){
+      if(inUl||inOl) closeLists();
+      if(!inQuote){ html+="<blockquote>"; inQuote=true; }
+      html+="<p>"+inlineMd(m[1])+"</p>"; return;
+    }
+    if(inQuote){ html+="</blockquote>"; inQuote=false; }
+    if(m=line.match(/^\s*[-*]\s+(.*)/)){
+      if(inOl){ html+="</ol>"; inOl=false; }
+      if(!inUl){ html+="<ul>"; inUl=true; }
+      html+="<li>"+inlineMd(m[1])+"</li>"; return;
+    }
+    if(m=line.match(/^\s*\d+[.、)]\s+(.*)/)){
+      if(inUl){ html+="</ul>"; inUl=false; }
+      if(!inOl){ html+="<ol>"; inOl=true; }
+      html+="<li>"+inlineMd(m[1])+"</li>"; return;
+    }
+    closeLists();
+    html+="<p>"+inlineMd(line)+"</p>";
+  });
+  closeLists();
+  return html;
+}
+
+var lastResultMd="";
+function showResult(md, meta, fallbackMsg){
+  lastResultMd=md;
+  $("result").innerHTML=mdToHtml(md);
+  $("resultMeta").textContent=meta||"";
+  var fb=$("fallback");
+  if(fallbackMsg){ fb.textContent=fallbackMsg; fb.classList.add("show"); }
+  else { fb.textContent=""; fb.classList.remove("show"); }
+  $("resultPanel").classList.add("show");
+  $("resultPanel").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+$("copyBtn").addEventListener("click",function(){
+  if(!lastResultMd) return;
+  var btn=this;
+  function done(){ btn.textContent="已复制"; setTimeout(function(){ btn.textContent="复制"; },1600); }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(lastResultMd).then(done).catch(function(){ fallbackCopy(); });
+  } else fallbackCopy();
+  function fallbackCopy(){
+    var ta=document.createElement("textarea");
+    ta.value=lastResultMd; ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); done(); }catch(e){ btn.textContent="复制失败，请长按选择"; }
+    document.body.removeChild(ta);
+  }
+});
+$("downloadBtn").addEventListener("click",function(){
+  if(!lastResultMd) return;
+  var name=(settings.org.trim()||"AI助教")+"-"+currentTpl.label+".md";
+  var blob=new Blob([lastResultMd],{type:"text/markdown;charset=utf-8"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },500);
+});
+
+/* ---------- generation ---------- */
+function retrievalResult(input, hits){
+  var org=settings.org.trim();
+  var lines=[];
+  lines.push("## "+currentTpl.label+"（资料检索版）");
+  lines.push("");
+  lines.push("需求："+input);
+  lines.push("");
+  if(!hits.length){
+    lines.push("在现有资料中没有检索到相关内容。可以换个说法、用资料里的原词再试，或先补充相关讲义到资料库。");
+    return lines.join("\n");
+  }
+  lines.push("以下是资料中与需求最相关的内容（共 "+hits.length+" 处），请老师据此整理使用；填入 DeepSeek Key 后可自动生成成稿。");
+  hits.forEach(function(h,i){
+    lines.push("");
+    lines.push("### 相关内容 "+(i+1)+"（出自《"+h.doc+"》）");
+    h.text.split("\n").forEach(function(l){ if(l.trim()) lines.push("> "+l.trim()); });
+  });
+  lines.push("");
+  lines.push("引用资料："+hits.map(function(h){return "《"+h.doc+"》";}).filter(function(v,i,a){return a.indexOf(v)===i;}).join("、"));
+  if(org) lines.push("");
+  return lines.join("\n");
+}
+
+function callDeepSeek(input, hits){
+  var org=settings.org.trim()||"本机构";
+  var subject=settings.subject.trim();
+  var system=[
+    "你是「"+org+"」的 AI 助教"+(subject?"，服务学科/学段为"+subject:"")+"。",
+    "你只能依据下面提供的机构资料作答，不得使用资料之外的知识编造内容；资料不足以回答时，明确说明资料中未涉及，并建议老师补充资料，不要猜测。",
+    "引用时只标注文档名，格式为《文档名》；不得编造页码、题号、章节号。",
+    "不要索要或复述学生个人信息。",
+    "输出用中文（英文例句保留英文），结构清晰，可直接供老师修改使用。不要在开头寒暄，不要提及你是 AI 模型。"
+  ].join("\n");
+  var context = hits.length
+    ? hits.map(function(h,i){ return "【片段"+(i+1)+"｜出自《"+h.doc+"》】\n"+h.text; }).join("\n\n")
+    : "（未检索到相关片段）";
+  var user=[
+    "用途："+currentTpl.label,
+    "要求："+currentTpl.instruction,
+    "",
+    "老师的需求：",
+    input,
+    "",
+    "机构资料（只能依据以下内容）：",
+    context
+  ].join("\n");
+
+  var ctrl = ("AbortController" in window) ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 90000) : null;
+  return fetch("https://api.deepseek.com/chat/completions",{
+    method:"POST",
+    headers:{ "Content-Type":"application/json", "Authorization":"Bearer "+apiKey },
+    body:JSON.stringify({
+      model:"deepseek-chat",
+      messages:[{role:"system",content:system},{role:"user",content:user}],
+      temperature:0.4
+    }),
+    signal: ctrl ? ctrl.signal : undefined
+  }).then(function(resp){
+    if(timer) clearTimeout(timer);
+    if(!resp.ok){
+      return resp.text().then(function(t){
+        var msg="DeepSeek 接口返回 "+resp.status;
+        if(resp.status===401) msg="API Key 无效或已失效（401），请检查 Key";
+        else if(resp.status===402) msg="DeepSeek 账户余额不足（402）";
+        else if(resp.status===429) msg="请求太频繁（429），稍等再试";
+        throw new Error(msg);
+      });
+    }
+    return resp.json();
+  }).then(function(data){
+    var text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+    if(!text) throw new Error("DeepSeek 返回内容为空");
+    var sources=hits.map(function(h){return "《"+h.doc+"》";}).filter(function(v,i,a){return a.indexOf(v)===i;});
+    return text.trim()+(sources.length?"\n\n引用资料："+sources.join("、"):"")+"\n\n（AI 初稿，请老师复核后使用）";
+  }).catch(function(e){
+    if(timer) clearTimeout(timer);
+    if(e && e.name==="AbortError") throw new Error("请求超时（90 秒），请检查网络后重试");
+    throw e;
+  });
+}
+
+var generating=false;
+$("generate").addEventListener("click",function(){
+  if(generating) return;
+  var input=$("input").value.trim();
+  if(!input){
+    showResult("## 还差一步\n\n先在上方写清需求，或点「填入示例问题」试试。","");
+    $("input").focus(); return;
+  }
+  if(!docs.length){
+    showResult("## 还没有资料\n\n回答只能依据机构资料。请先在左侧点「载入示例讲义试用」，或上传机构自己的讲义、题库。","");
+    return;
+  }
+  var hits=retrieve(input,5);
+  if(!apiKey){
+    showResult(retrievalResult(input,hits),
+      "资料检索版 · 命中 "+hits.length+" 个片段");
+    return;
+  }
+  generating=true;
+  var btn=this;
+  btn.disabled=true;
+  btn.innerHTML='<span class="spin"></span> 正在生成…';
+  callDeepSeek(input,hits).then(function(md){
+    showResult(md,"AI 成稿版 · 依据 "+hits.length+" 个资料片段");
+  }).catch(function(e){
+    var reason=(e&&e.message)?e.message:"网络异常";
+    showResult(retrievalResult(input,hits),
+      "资料检索版 · 命中 "+hits.length+" 个片段",
+      "AI 成稿没成功（"+reason+"），已自动回退为资料检索版，下面是资料原文摘录。");
+  }).then(function(){
+    generating=false; btn.disabled=false; btn.textContent="生成";
+  });
+});
+})();
+</script>
+</body>
+</html>
