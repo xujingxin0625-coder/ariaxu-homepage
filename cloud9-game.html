@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Cloud9 Fan Reflex Arena</title>
+<style>
+:root{
+  --blue:#00aeef; --blue2:#0077ff; --cyan:#7ee7ff; --navy:#04121f; --panel:#0a2236;
+  --panel2:#0d2c46; --text:#eaf7ff; --muted:#8fb8d4; --good:#37e08b; --bad:#ff5470; --gold:#ffd166;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--navy);color:var(--text);
+  font-family:"Segoe UI",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  min-height:100vh;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;
+  background:
+   radial-gradient(900px 500px at 15% -10%, rgba(0,174,239,.35), transparent 60%),
+   radial-gradient(800px 500px at 90% 110%, rgba(0,119,255,.30), transparent 60%),
+   repeating-linear-gradient(115deg, rgba(126,231,255,.04) 0 2px, transparent 2px 26px);}
+.wrap{position:relative;max-width:980px;margin:0 auto;padding:18px 16px 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:12px}
+.cloud{width:52px;height:36px;position:relative;flex:0 0 auto}
+.cloud::before,.cloud::after{content:"";position:absolute;background:linear-gradient(135deg,var(--cyan),var(--blue2));border-radius:999px}
+.cloud::before{width:52px;height:30px;bottom:0;left:0}
+.cloud::after{width:30px;height:30px;top:0;left:10px}
+.cloud b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:20px;font-weight:900;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.4);z-index:1}
+h1{margin:0;font-size:clamp(22px,4.5vw,38px);letter-spacing:.5px;line-height:1.1}
+h1 span{color:var(--blue)}
+.sub{color:var(--muted);margin-top:4px;font-size:clamp(13px,2vw,16px)}
+.langbtn{background:var(--panel);color:var(--cyan);border:1px solid rgba(126,231,255,.45);
+  border-radius:999px;padding:9px 18px;font-size:15px;font-weight:700;cursor:pointer}
+.langbtn:hover{background:var(--panel2)}
+.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0 12px}
+.stat{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid rgba(126,231,255,.22);
+  border-radius:14px;padding:10px 8px;text-align:center}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+.stat .v{font-size:clamp(20px,4vw,30px);font-weight:900;color:#fff;line-height:1.15}
+.stat .v.blue{color:var(--blue)} .stat .v.gold{color:var(--gold)}
+.progress{height:10px;background:rgba(255,255,255,.08);border-radius:999px;overflow:hidden;margin-bottom:12px}
+.progress i{display:block;height:100%;width:100%;border-radius:999px;
+  background:linear-gradient(90deg,var(--blue2),var(--cyan));transition:width .2s linear}
+.progress.low i{background:linear-gradient(90deg,#ff5470,#ffd166)}
+.stage{position:relative;background:linear-gradient(180deg,rgba(13,44,70,.85),rgba(6,26,43,.95));
+  border:1px solid rgba(126,231,255,.30);border-radius:20px;min-height:430px;
+  box-shadow:0 18px 50px rgba(0,0,0,.45), inset 0 0 80px rgba(0,119,255,.12);overflow:hidden}
+@media(min-width:900px){.stage{min-height:520px}}
+.msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:24px;gap:12px;z-index:5}
+.msg h2{margin:0;font-size:clamp(26px,5vw,44px)}
+.msg p{margin:0;color:var(--muted);max-width:560px;font-size:clamp(14px,2.4vw,18px);line-height:1.55}
+.bigbtn{background:linear-gradient(135deg,var(--blue),var(--blue2));color:#fff;border:0;cursor:pointer;
+  font-size:clamp(17px,3vw,21px);font-weight:900;padding:15px 42px;border-radius:999px;
+  box-shadow:0 10px 30px rgba(0,174,239,.45);letter-spacing:.5px}
+.bigbtn:hover{filter:brightness(1.12)} .bigbtn:active{transform:scale(.97)}
+.ghostbtn{background:transparent;color:var(--cyan);border:1px solid rgba(126,231,255,.5);
+  padding:12px 28px;border-radius:999px;font-size:16px;font-weight:700;cursor:pointer}
+.roundtag{position:absolute;top:14px;left:16px;z-index:4;background:rgba(0,119,255,.25);
+  border:1px solid rgba(126,231,255,.5);color:var(--cyan);border-radius:999px;
+  padding:5px 14px;font-size:13px;font-weight:800;letter-spacing:1px}
+.instr{position:absolute;top:14px;right:16px;z-index:4;color:var(--muted);font-size:13px;text-align:right;max-width:55%}
+.target{position:absolute;border-radius:50%;cursor:pointer;border:3px solid #fff;
+  background:radial-gradient(circle at 35% 35%, #bff1ff, var(--blue) 55%, var(--blue2));
+  box-shadow:0 0 0 6px rgba(0,174,239,.25),0 0 34px rgba(0,174,239,.8);
+  display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;
+  user-select:none;touch-action:manipulation;z-index:3}
+.target.decoy{background:radial-gradient(circle at 35% 35%,#ffd7de,#ff5470 60%,#c9184a);
+  box-shadow:0 0 0 6px rgba(255,84,112,.2),0 0 30px rgba(255,84,112,.7)}
+.target.pop{animation:pop .18s ease-out}
+@keyframes pop{from{transform:scale(.4)}to{transform:scale(1)}}
+.floatpts{position:absolute;z-index:6;font-weight:900;font-size:22px;pointer-events:none;
+  animation:floatup .8s ease-out forwards;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+@keyframes floatup{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-56px)}}
+.waitzone{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:clamp(22px,4.5vw,36px);font-weight:900;color:var(--muted);text-align:center;padding:20px;cursor:pointer}
+.waitzone.go{background:radial-gradient(circle at 50% 50%,rgba(55,224,139,.35),transparent 70%);color:var(--good)}
+.waitzone.early{background:radial-gradient(circle at 50% 50%,rgba(255,84,112,.35),transparent 70%);color:var(--bad)}
+.pads{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;
+  padding:64px 22px 26px;align-content:center;max-width:560px;margin:0 auto}
+.pad{aspect-ratio:1;border-radius:18px;border:2px solid rgba(126,231,255,.35);cursor:pointer;
+  background:linear-gradient(160deg,var(--panel2),var(--panel));font-size:clamp(24px,6vw,40px);
+  display:flex;align-items:center;justify-content:center;user-select:none;touch-action:manipulation;
+  transition:transform .08s,background .12s,box-shadow .12s}
+.pad.lit{background:linear-gradient(160deg,var(--cyan),var(--blue2));color:#fff;
+  box-shadow:0 0 36px rgba(0,174,239,.9);transform:scale(1.06)}
+.pad.good{background:linear-gradient(160deg,#7bf0b2,var(--good));color:#06351d}
+.pad.wrong{background:linear-gradient(160deg,#ffb3c1,var(--bad));color:#4d0516}
+.result{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;z-index:5}
+.card{width:min(520px,100%);background:linear-gradient(165deg,#0e3556,#071d30 70%);
+  border:2px solid rgba(126,231,255,.55);border-radius:24px;padding:26px 24px;text-align:center;
+  box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 60px rgba(0,174,239,.25)}
+.card .tag{color:var(--cyan);letter-spacing:3px;font-size:12px;font-weight:800}
+.card h2{margin:6px 0 2px;font-size:clamp(24px,5vw,34px)}
+.card .rank{font-size:clamp(20px,4.5vw,28px);font-weight:900;color:var(--gold);margin:8px 0}
+.card .total{font-size:clamp(46px,10vw,68px);font-weight:900;line-height:1;color:#fff}
+.card .total small{font-size:18px;color:var(--muted);font-weight:700}
+.rows{margin:16px 0;text-align:left}
+.rows div{display:flex;justify-content:space-between;padding:8px 4px;border-bottom:1px dashed rgba(126,231,255,.25);font-size:15px}
+.rows b{color:var(--cyan)}
+.card .foot{color:var(--muted);font-size:12.5px;margin-top:12px;line-height:1.5}
+.btnrow{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+@media(max-width:640px){.how{grid-template-columns:1fr}.hud{grid-template-columns:repeat(2,1fr)}}
+.how div{background:rgba(10,34,54,.8);border:1px solid rgba(126,231,255,.18);border-radius:14px;padding:14px}
+.how h3{margin:0 0 6px;font-size:16px;color:var(--cyan)}
+.how p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.55}
+footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:22px;line-height:1.6}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <div class="cloud"><b>9</b></div>
+      <div>
+        <h1>Cloud9 <span>Fan Reflex Arena</span></h1>
+        <div class="sub" id="subtitle"></div>
+      </div>
+    </div>
+    <button class="langbtn" id="langBtn" type="button"></button>
+  </header>
+
+  <div class="hud">
+    <div class="stat"><div class="k" id="kScore"></div><div class="v blue" id="score">0</div></div>
+    <div class="stat"><div class="k" id="kTime"></div><div class="v" id="time">60.0</div></div>
+    <div class="stat"><div class="k" id="kRound"></div><div class="v" id="round">–</div></div>
+    <div class="stat"><div class="k" id="kBest"></div><div class="v gold" id="best">0</div></div>
+  </div>
+  <div class="progress" id="progress"><i id="progressBar"></i></div>
+
+  <div class="stage" id="stage">
+    <div class="roundtag hidden" id="roundTag"></div>
+    <div class="instr" id="instr"></div>
+    <div id="playLayer"></div>
+    <div class="msg" id="msg"></div>
+    <div class="result hidden" id="result"></div>
+  </div>
+
+  <div class="how" id="how"></div>
+  <footer id="footer"></footer>
+</div>
+
+<script>
+"use strict";
+const I18N = {
+  en:{
+    langBtn:"中文", subtitle:"60 seconds · 3 rounds · How pro are your reflexes?",
+    score:"Score", time:"Time (s)", round:"Round", best:"Best",
+    startTitle:"Ready, fan?", startBtn:"START 60s CHALLENGE",
+    startText:"Round 1 reaction clicks, Round 2 moving-target tracking, Round 3 memory sequence. One clock, 60 seconds total. Fast and accurate wins — red decoys cost you points!",
+    r1:"ROUND 1 · REACTION", r2:"ROUND 2 · TRACKING", r3:"ROUND 3 · MEMORY",
+    r1Instr:"Tap the blue target as fast as you can!",
+    r2Instr:"Hit moving blue targets. Avoid the red decoys!",
+    r3Instr:"Watch the sequence, then repeat it!",
+    r3Watch:"Watch…", r3Go:"Your turn! Repeat the sequence",
+    wait:"Wait for green…", go:"TAP!", early:"Too early! Wait for green",
+    nextRound:(n)=>"Round "+n+" starts in…", getReady:"Get ready!",
+    resultTag:"CLOUD9 FAN REFLEX ARENA", resultTitle:"Your Result",
+    totalPts:"pts", again:"PLAY AGAIN", share:"SHARE RESULT", copied:"Result copied! Paste it anywhere 📋",
+    screenshot:"Screenshot this card to share your score with fellow fans!",
+    rows:["⚡ Reaction clicks","🎯 Target tracking","🧠 Memory sequence","🏆 Best combo"],
+    ranks:[[7000,"S · PRO LEVEL 🏆"],[5400,"A · Academy Ready ⭐"],[3700,"B · Ranked Grinder 🔥"],[2100,"C · Casual Fan 🎮"],[0,"D · Warming Up 🌱"]],
+    how:[["⚡ Round 1 · Reaction (20s)","A target pops up somewhere on the arena. Tap it as fast as you can — faster taps earn more points."],
+         ["🎯 Round 2 · Tracking (20s)","Targets now move. Hit blue ones for points, but red decoys cost you 150. Accuracy matters!"],
+         ["🧠 Round 3 · Memory (20s)","Watch the pads light up, then repeat the sequence. Each cleared level adds a step and bigger points."]],
+    footer:"Fan-made mini-game for Cloud9 event booths and mobile browsers. Not affiliated with or endorsed by Cloud9. No official logos used.",
+    shareText:(s,r)=>"I scored "+s+" pts ("+r+") in Cloud9 Fan Reflex Arena! 60s, 3 rounds — can you beat me? ⚡🎯🧠"
+  },
+  zh:{
+    langBtn:"EN", subtitle:"60 秒 · 三回合 · 你的反应有多职业？",
+    score:"分数", time:"剩余（秒）", round:"回合", best:"最佳",
+    startTitle:"准备好了吗，粉丝？", startBtn:"开始 60 秒挑战",
+    startText:"第一回合反应点击，第二回合移动目标追踪，第三回合记忆序列。共用 60 秒倒计时，又快又准得分高——红色假目标会扣分！",
+    r1:"第一回合 · 反应", r2:"第二回合 · 追踪", r3:"第三回合 · 记忆",
+    r1Instr:"以最快速度点中蓝色目标！",
+    r2Instr:"点中移动的蓝色目标，避开红色假目标！",
+    r3Instr:"看清亮起顺序，然后重复一遍！",
+    r3Watch:"仔细看…", r3Go:"轮到你了！重复这个序列",
+    wait:"等变绿…", go:"点！", early:"太早了！等变绿再点",
+    nextRound:(n)=>"第 "+n+" 回合即将开始…", getReady:"准备！",
+    resultTag:"CLOUD9 粉丝反应竞技场", resultTitle:"你的成绩",
+    totalPts:"分", again:"再来一局", share:"分享成绩", copied:"成绩已复制，去粘贴分享吧 📋",
+    screenshot:"截图这张成绩卡，和其他粉丝比一比！",
+    rows:["⚡ 反应点击","🎯 目标追踪","🧠 记忆序列","🏆 最高连击"],
+    ranks:[[7000,"S · 职业级 🏆"],[5400,"A · 青训水平 ⭐"],[3700,"B · 排位上分党 🔥"],[2100,"C · 休闲粉丝 🎮"],[0,"D · 热身中 🌱"]],
+    how:[["⚡ 第一回合 · 反应（20秒）","目标随机出现在竞技场任意位置，越快点中得分越高。"],
+         ["🎯 第二回合 · 追踪（20秒）","目标开始移动。点蓝色得分，点红色假目标扣 150 分，准度很重要！"],
+         ["🧠 第三回合 · 记忆（20秒）","看垫子亮起的顺序并重复。每过一关序列加长，得分更高。"]],
+    footer:"为 Cloud9 活动展台与手机浏览器制作的粉丝小游戏，与 Cloud9 官方无隶属或背书关系，未使用官方标志。",
+    shareText:(s,r)=>"我在 Cloud9 粉丝反应竞技场拿了 "+s+" 分（"+r+"）！60秒三回合，你能超过我吗？⚡🎯🧠"
+  }
+};
+let lang = (navigator.language||"en").toLowerCase().startsWith("zh") ? "zh" : "en";
+const $ = id => document.getElementById(id);
+const stage=$("stage"), play=$("playLayer"), msg=$("msg"), resultEl=$("result");
+const t = () => I18N[lang];
+
+let state = null;       // current game state
+let timers = [];        // all timeouts/intervals to clear
+let rafId = null;
+
+function later(fn,ms){ const id=setTimeout(fn,ms); timers.push(id); return id; }
+function every(fn,ms){ const id=setInterval(fn,ms); timers.push(id); return id; }
+function clearTimers(){ timers.forEach(id=>{clearTimeout(id);clearInterval(id);}); timers=[];
+  if(rafId){cancelAnimationFrame(rafId); rafId=null;} }
+
+function bestScore(){ try{ return +localStorage.getItem("c9arena_best")||0; }catch(e){ return 0; } }
+function saveBest(v){ try{ localStorage.setItem("c9arena_best", v); }catch(e){} }
+
+function applyLang(){
+  const L=t();
+  document.documentElement.lang = lang==="zh" ? "zh-CN" : "en";
+  $("langBtn").textContent=L.langBtn;
+  $("subtitle").textContent=L.subtitle;
+  $("kScore").textContent=L.score; $("kTime").textContent=L.time;
+  $("kRound").textContent=L.round; $("kBest").textContent=L.best;
+  $("best").textContent=bestScore();
+  $("how").innerHTML=L.how.map(h=>"<div><h3>"+h[0]+"</h3><p>"+h[1]+"</p></div>").join("");
+  $("footer").textContent=L.footer;
+  if(!state) showStart();
+  else if(state.phase==="result") showResult();
+  else updateRoundChrome();
+}
+$("langBtn").addEventListener("click",()=>{ lang = lang==="en"?"zh":"en"; applyLang(); });
+
+function showStart(){
+  const L=t();
+  resultEl.classList.add("hidden"); play.innerHTML="";
+  $("roundTag").classList.add("hidden"); $("instr").textContent="";
+  $("score").textContent="0"; $("time").textContent="60.0"; $("round").textContent="–";
+  $("progressBar").style.width="100%"; $("progress").classList.remove("low");
+  msg.classList.remove("hidden");
+  msg.innerHTML="<h2>"+L.startTitle+"</h2><p>"+L.startText+"</p>"+
+    '<button class="bigbtn" id="startBtn" type="button">'+L.startBtn+"</button>";
+  $("startBtn").addEventListener("click",startGame);
+}
+
+function startGame(){
+  clearTimers();
+  state={ phase:"playing", round:0, score:0, combo:0, bestCombo:0,
+          roundScores:[0,0,0], startAt:performance.now(), deadline:performance.now()+60000,
+          cleanup:null };
+  msg.classList.add("hidden"); resultEl.classList.add("hidden");
+  tickClock();
+  nextRound(1);
+}
+
+function tickClock(){
+  if(!state || state.phase!=="playing") return;
+  const remain=Math.max(0,(state.deadline-performance.now())/1000);
+  $("time").textContent=remain.toFixed(1);
+  $("progressBar").style.width=(remain/60*100)+"%";
+  $("progress").classList.toggle("low",remain<=10);
+  if(remain<=0){ finishGame(); return; }
+  rafId=requestAnimationFrame(tickClock);
+}
+
+function addScore(pts,x,y){
+  if(!state) return;
+  state.score=Math.max(0,state.score+pts);
+  state.roundScores[state.round-1]+=pts;
+  $("score").textContent=state.score;
+  if(x!==undefined){
+    const el=document.createElement("div");
+    el.className="floatpts"; el.textContent=(pts>=0?"+":"")+pts;
+    el.style.left=x+"px"; el.style.top=y+"px";
+    el.style.color=pts>=0?"#37e08b":"#ff5470";
+    stage.appendChild(el); later(()=>el.remove(),820);
+  }
+}
+function bumpCombo(ok){
+  if(ok){ state.combo++; state.bestCombo=Math.max(state.bestCombo,state.combo); }
+  else state.combo=0;
+}
+
+function updateRoundChrome(){
+  const L=t();
+  const names=[L.r1,L.r2,L.r3], instrs=[L.r1Instr,L.r2Instr,L.r3Instr];
+  $("round").textContent=state.round+" / 3";
+  const tag=$("roundTag"); tag.textContent=names[state.round-1]; tag.classList.remove("hidden");
+  if(state.round!==3 || !state.memPhase) $("instr").textContent=instrs[state.round-1];
+}
+
+function nextRound(n){
+  if(!state || state.phase!=="playing") return;
+  if(state.cleanup){ state.cleanup(); state.cleanup=null; }
+  play.innerHTML=""; state.combo=0; state.memPhase=null;
+  if(n>3){ finishGame(); return; }
+  state.round=n; updateRoundChrome();
+  // brief countdown banner (clock keeps running — total stays 60s)
+  msg.classList.remove("hidden");
+  msg.innerHTML="<h2>"+t().getReady+"</h2><p>"+t().nextRound(n)+"</p>";
+  later(()=>{
+    if(!state||state.phase!=="playing") return;
+    msg.classList.add("hidden");
+    const roundEnd=Math.min(state.deadline, state.startAt + n*20000);
+    if(n===1) roundReaction(roundEnd);
+    else if(n===2) roundTracking(roundEnd);
+    else roundMemory(roundEnd);
+    // hard switch at round boundary
+    later(()=>{ if(state&&state.phase==="playing"&&state.round===n) nextRound(n+1); },
+          Math.max(0, roundEnd-performance.now()));
+  },900);
+}
+
+/* ---------- Round 1: reaction clicks ---------- */
+function roundReaction(roundEnd){
+  let alive=true, shownAt=0, target=null, waitEl=null;
+  state.cleanup=()=>{ alive=false; };
+  function spawnWait(){
+    if(!alive||performance.now()>=roundEnd) return;
+    play.innerHTML="";
+    waitEl=document.createElement("div");
+    waitEl.className="waitzone"; waitEl.textContent=t().wait;
+    play.appendChild(waitEl);
+    const delay=350+Math.random()*1100;
+    const goId=later(()=>{
+      if(!alive) return;
+      waitEl.classList.add("go"); waitEl.textContent=t().go;
+      shownAt=performance.now();
+      // place the real target at a random spot
+      const size=Math.max(64,Math.min(96,stage.clientWidth*0.16));
+      target=document.createElement("div");
+      target.className="target pop";
+      target.style.width=size+"px"; target.style.height=size+"px";
+      target.style.left=(10+Math.random()*Math.max(10,stage.clientWidth-size-20))+"px";
+      target.style.top=(56+Math.random()*Math.max(10,stage.clientHeight-size-80))+"px";
+      target.textContent="9";
+      target.style.fontSize=(size*0.42)+"px";
+      play.appendChild(target);
+      target.addEventListener("pointerdown",hit);
+    },delay);
+    waitEl.addEventListener("pointerdown",()=>{
+      if(!alive||target) return;               // clicked too early
+      clearTimeout(goId);
+      waitEl.classList.add("early"); waitEl.textContent=t().early;
+      bumpCombo(false); addScore(-50, stage.clientWidth/2-20, stage.clientHeight/2);
+      later(spawnWait,650);
+    });
+  }
+  function hit(e){
+    if(!alive||!target) return;
+    e.stopPropagation();
+    const rt=performance.now()-shownAt;
+    const pts=Math.max(30, Math.round(320 - rt*0.45));
+    bumpCombo(true);
+    const r=stage.getBoundingClientRect();
+    addScore(pts, e.clientX-r.left-14, e.clientY-r.top-30);
+    target=null;
+    spawnWait();
+  }
+  spawnWait();
+}
+
+/* ---------- Round 2: moving-target tracking ---------- */
+function roundTracking(roundEnd){
+  let alive=true; const items=[];
+  state.cleanup=()=>{ alive=false; };
+  function spawn(){
+    if(!alive||performance.now()>=roundEnd) return;
+    const decoy=Math.random()<0.28;
+    const size=decoy?58:64;
+    const el=document.createElement("div");
+    el.className="target pop"+(decoy?" decoy":"");
+    el.style.width=size+"px"; el.style.height=size+"px";
+    el.textContent=decoy?"✕":"9"; el.style.fontSize="26px";
+    const W=stage.clientWidth,H=stage.clientHeight;
+    const item={el,size,decoy,
+      x:10+Math.random()*Math.max(10,W-size-20),
+      y:60+Math.random()*Math.max(10,H-size-90),
+      vx:(Math.random()<0.5?-1:1)*(0.9+Math.random()*1.7),
+      vy:(Math.random()<0.5?-1:1)*(0.7+Math.random()*1.4),
+      born:performance.now(), life:2600+Math.random()*1400};
+    el.style.left=item.x+"px"; el.style.top=item.y+"px";
+    play.appendChild(el); items.push(item);
+    el.addEventListener("pointerdown",e=>{
+      if(!alive) return;
+      e.stopPropagation();
+      const r=stage.getBoundingClientRect();
+      if(decoy){ bumpCombo(false); addScore(-150,e.clientX-r.left-20,e.clientY-r.top-30); }
+      else{
+        bumpCombo(true);
+        const speedBonus=Math.round((Math.abs(item.vx)+Math.abs(item.vy))*22);
+        addScore(90+speedBonus+Math.min(60,state.combo*6),e.clientX-r.left-14,e.clientY-r.top-30);
+      }
+      remove(item);
+    });
+  }
+  function remove(item){
+    const i=items.indexOf(item); if(i>=0) items.splice(i,1);
+    item.el.remove();
+  }
+  const spawner=every(()=>{ if(items.length<4) spawn(); },620);
+  spawn(); spawn();
+  (function move(){
+    if(!alive) return;
+    const W=stage.clientWidth,H=stage.clientHeight,now=performance.now();
+    for(let i=items.length-1;i>=0;i--){
+      const it=items[i];
+      if(now-it.born>it.life){ if(!it.decoy) bumpCombo(false); remove(it); continue; }
+      it.x+=it.vx; it.y+=it.vy;
+      if(it.x<4||it.x>W-it.size-4) it.vx*=-1;
+      if(it.y<52||it.y>H-it.size-6) it.vy*=-1;
+      it.x=Math.max(4,Math.min(W-it.size-4,it.x));
+      it.y=Math.max(52,Math.min(H-it.size-6,it.y));
+      it.el.style.left=it.x+"px"; it.el.style.top=it.y+"px";
+    }
+    requestAnimationFrame(move);
+  })();
+  state.cleanup=()=>{ alive=false; clearInterval(spawner); };
+}
+
+/* ---------- Round 3: memory sequence ---------- */
+function roundMemory(roundEnd){
+  let alive=true, level=2, seq=[], input=[], accepting=false;
+  const icons=["⚡","🎯","🧠","🔥","⭐","💙","🏆","🎮","9"];
+  state.cleanup=()=>{ alive=false; };
+  play.innerHTML="";
+  const grid=document.createElement("div"); grid.className="pads";
+  const pads=icons.map((icon,i)=>{
+    const p=document.createElement("div");
+    p.className="pad"; p.textContent=icon; p.dataset.i=i;
+    p.addEventListener("pointerdown",()=>press(i,p));
+    grid.appendChild(p); return p;
+  });
+  play.appendChild(grid);
+
+  function newLevel(){
+    if(!alive||performance.now()>=roundEnd) return;
+    seq=Array.from({length:level},()=>Math.floor(Math.random()*9));
+    input=[]; accepting=false; state.memPhase="watch";
+    $("instr").textContent=t().r3Watch+" ("+level+")";
+    seq.forEach((idx,k)=>{
+      later(()=>{ if(alive) pads[idx].classList.add("lit"); }, 550+k*560);
+      later(()=>{ if(alive) pads[idx].classList.remove("lit"); }, 550+k*560+380);
+    });
+    later(()=>{
+      if(!alive) return;
+      accepting=true; state.memPhase="go";
+      $("instr").textContent=t().r3Go+" ("+level+")";
+    },550+seq.length*560+150);
+  }
+  function press(i,p){
+    if(!alive||!accepting) return;
+    if(i===seq[input.length]){
+      input.push(i);
+      p.classList.add("good"); later(()=>p.classList.remove("good"),220);
+      bumpCombo(true);
+      const r=stage.getBoundingClientRect(), pr=p.getBoundingClientRect();
+      addScore(40, pr.left-r.left+pr.width/2-14, pr.top-r.top-8);
+      if(input.length===seq.length){
+        accepting=false;
+        addScore(120+level*30, stage.clientWidth/2-24, 70);
+        level++;
+        later(newLevel,750);
+      }
+    }else{
+      p.classList.add("wrong"); later(()=>p.classList.remove("wrong"),450);
+      bumpCombo(false);
+      const r=stage.getBoundingClientRect(), pr=p.getBoundingClientRect();
+      addScore(-80, pr.left-r.left+pr.width/2-14, pr.top-r.top-8);
+      accepting=false;
+      later(newLevel,900);   // same level, new sequence
+    }
+  }
+  newLevel();
+}
+
+/* ---------- finish / result card ---------- */
+function rankFor(score){
+  for(const [min,label] of t().ranks) if(score>=min) return label;
+  return t().ranks[t().ranks.length-1][1];
+}
+function finishGame(){
+  if(!state||state.phase!=="playing") return;
+  state.phase="result";
+  if(state.cleanup){ state.cleanup(); state.cleanup=null; }
+  clearTimers();
+  $("time").textContent="0.0"; $("progressBar").style.width="0%";
+  if(state.score>bestScore()) saveBest(state.score);
+  $("best").textContent=bestScore();
+  showResult();
+}
+function showResult(){
+  const L=t(), s=state;
+  play.innerHTML=""; msg.classList.add("hidden");
+  $("roundTag").classList.add("hidden"); $("instr").textContent="";
+  const rank=rankFor(s.score);
+  resultEl.classList.remove("hidden");
+  resultEl.innerHTML=
+   '<div class="card" id="resultCard">'+
+     '<div class="tag">'+L.resultTag+'</div>'+
+     "<h2>"+L.resultTitle+"</h2>"+
+     '<div class="total">'+s.score+' <small>'+L.totalPts+"</small></div>"+
+     '<div class="rank">'+rank+"</div>"+
+     '<div class="rows">'+
+       "<div><span>"+L.rows[0]+"</span><b>"+s.roundScores[0]+"</b></div>"+
+       "<div><span>"+L.rows[1]+"</span><b>"+s.roundScores[1]+"</b></div>"+
+       "<div><span>"+L.rows[2]+"</span><b>"+s.roundScores[2]+"</b></div>"+
+       "<div><span>"+L.rows[3]+"</span><b>×"+s.bestCombo+"</b></div>"+
+     "</div>"+
+     '<div class="foot">'+L.screenshot+"</div>"+
+     '<div class="btnrow">'+
+       '<button class="bigbtn" id="againBtn" type="button">'+L.again+"</button>"+
+       '<button class="ghostbtn" id="shareBtn" type="button">'+L.share+"</button>"+
+     "</div>"+
+     '<div class="foot" id="shareMsg"></div>'+
+   "</div>";
+  $("againBtn").addEventListener("click",startGame);
+  $("shareBtn").addEventListener("click",async()=>{
+    const text=L.shareText(s.score,rank);
+    try{
+      if(navigator.share){ await navigator.share({title:"Cloud9 Fan Reflex Arena",text}); }
+      else{ await navigator.clipboard.writeText(text); $("shareMsg").textContent=L.copied; }
+    }catch(e){
+      try{ await navigator.clipboard.writeText(text); $("shareMsg").textContent=L.copied; }catch(_){}
+    }
+  });
+}
+
+applyLang();
+</script>
+</body>
+</html>
